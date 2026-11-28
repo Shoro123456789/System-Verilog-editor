@@ -358,12 +358,13 @@ async function refreshMemFiles(announce) {
       memListKey = key;
       const keep = sel.value || LS.get("mu0.prog." + S.project.root, "");
       sel.innerHTML = r.files.length ? "" : '<option value="">(no .mem or .s files)</option>';
-      r.files.forEach(f => sel.add(new Option(f.rel + (/\.(s|asm)$/i.test(f.rel) ? "  (assembly)" : ""), f.path)));
+      r.files.forEach(f => { const o = new Option(f.rel + (/\.(s|asm)$/i.test(f.rel) ? "  (assembly)" : ""), f.path); o.title = f.path; sel.add(o); });
+      sel.title = "Programs found in " + S.project.root + "\n(hover an entry for its full path)";
       if (added.length === 1) sel.value = added[0].path;          // a file that just appeared: select it
       else if (keep && r.files.some(f => f.path === keep)) sel.value = keep;
       if (added.length) toast(added.length === 1 ? `New program found: ${added[0].rel}` : `${added.length} new programs found`, "ok");
     }
-    if (announce) toast(`${r.files.length} program file${r.files.length === 1 ? "" : "s"} in the project`, "");
+    if (announce) toast(`${r.files.length} program file${r.files.length === 1 ? "" : "s"} found in ${S.project.root}`, "");
   } catch (e) { /* ignore */ }
 }
 $("#mu0MemFile").addEventListener("pointerenter", () => refreshMemFiles());
