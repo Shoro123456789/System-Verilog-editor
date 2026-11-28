@@ -1553,6 +1553,44 @@ def board_worker(job, proj, top, engine="auto"):
         job.done = True
 
 
+def board_program_files(proj):
+    """.mem / .s files for the MU0 panel: everything under the project folder, plus the folders the
+    project's source files live in (a Questa .mpf can sit in a different folder from its sources)."""
+    if not proj:
+        return []
+    seen, files = set(), []
+    exts = (".mem", ".s", ".asm")
+
+    def add(full):
+        key = os.path.normcase(os.path.abspath(full))
+        if key not in seen:
+            seen.add(key)
+            rel = _rel(str(full), proj["root"])
+            if os.path.isabs(rel) or re.match(r"^[A-Za-z]:", rel):   # outside the project folder: show it relative anyway
+                try:
+                    rel = os.path.relpath(str(full), proj["root"]).replace("\\", "/")
+                except ValueError:
+                    pass
+            files.append({"path": str(full), "rel": rel})
+
+    for dp, dn, fn in os.walk(proj["root"]):
+        dn[:] = sorted(d for d in dn if d not in SKIP_DIRS and not d.startswith("."))
+        for f in sorted(fn):
+            if f.lower().endswith(exts):
+                add(Path(dp, f))
+        if len(files) > 500:
+            break
+    src_dirs = sorted({str(Path(f["path"]).parent) for f in proj.get("files", []) if f.get("exists")})
+    for d in src_dirs[:200]:
+        try:
+            for f in sorted(os.listdir(d)):
+                if f.lower().endswith(exts) and Path(d, f).is_file():
+                    add(Path(d, f))
+        except OSError:
+            pass
+    return files
+
+
 def parse_memfile(path):
     """$readmemh-style file -> list of (addr, value)."""
     out, addr = [], 0
@@ -2292,7 +2330,15 @@ def _allowed(path, root):
     try:
         p = Path(path).resolve()
         r = Path(root).resolve()
-        return p == r or r in p.parents
+        if p == r or r in p.parents:
+            return True
+        # also the folders the project's source files are in (a Questa .mpf can live elsewhere)
+        proj = STATE.get("project") if "STATE" in globals() else None
+        if proj and Path(proj["root"]).resolve() == r:
+            for f in proj.get("files", []):
+                if f.get("exists") and Path(f["path"]).resolve().parent == p.parent:
+                    return True
+        return False
     except Exception:
         return False
 
@@ -2402,18 +2448,7 @@ class Handler(BaseHTTPRequestHandler):
                                         "run": read_run_results(proj, top) if top else None,
                                         "lab": read_lab_results(proj, top) if top else None})
             if u.path == "/api/board/memfiles":
-                proj = STATE["project"]
-                files = []
-                if proj:
-                    for dp, dn, fn in os.walk(proj["root"]):
-                        dn[:] = sorted(d for d in dn if d not in SKIP_DIRS and not d.startswith("."))
-                        for f in sorted(fn):
-                            if f.lower().endswith((".mem", ".s", ".asm")):
-                                full = str(Path(dp, f))
-                                files.append({"path": full, "rel": _rel(full, proj["root"])})
-                        if len(files) > 500:
-                            break
-                return self._send(200, {"files": files})
+                return self._send(200, {"files": board_program_files(STATE["project"])})
             if u.path == "/api/board/state":
                 sess = BOARD["session"]
                 if not sess:
