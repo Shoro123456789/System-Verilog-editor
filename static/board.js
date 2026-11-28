@@ -343,17 +343,35 @@ $("#mu0SaveMem").onclick = async () => {
     refreshMemFiles();
   } catch (e) { toast(e.message, "err"); }
 };
-async function refreshMemFiles() {
+// The program list is re-read whenever it could have changed: when the Board tab opens, when
+// SV Studio gets focus back (e.g. after making a .mem elsewhere), when the mouse reaches the list,
+// every few seconds while the board is showing, and from the ⟳ button.
+let memListKey = "";
+async function refreshMemFiles(announce) {
   if (!S.project) return;
   try {
     const r = await api("/api/board/memfiles");
+    const key = r.files.map(f => f.path).join("\n");
     const sel = $("#mu0MemFile");
-    const keep = sel.value || LS.get("mu0.prog." + S.project.root, "");
-    sel.innerHTML = r.files.length ? "" : '<option value="">(no .mem or .s files)</option>';
-    r.files.forEach(f => sel.add(new Option(f.rel + (/\.(s|asm)$/i.test(f.rel) ? "  (assembly)" : ""), f.path)));
-    if (keep && r.files.some(f => f.path === keep)) sel.value = keep;
+    const added = memListKey && key !== memListKey ? r.files.filter(f => !memListKey.split("\n").includes(f.path)) : [];
+    if (key !== memListKey || !sel.options.length) {
+      memListKey = key;
+      const keep = sel.value || LS.get("mu0.prog." + S.project.root, "");
+      sel.innerHTML = r.files.length ? "" : '<option value="">(no .mem or .s files)</option>';
+      r.files.forEach(f => sel.add(new Option(f.rel + (/\.(s|asm)$/i.test(f.rel) ? "  (assembly)" : ""), f.path)));
+      if (added.length === 1) sel.value = added[0].path;          // a file that just appeared: select it
+      else if (keep && r.files.some(f => f.path === keep)) sel.value = keep;
+      if (added.length) toast(added.length === 1 ? `New program found: ${added[0].rel}` : `${added.length} new programs found`, "ok");
+    }
+    if (announce) toast(`${r.files.length} program file${r.files.length === 1 ? "" : "s"} in the project`, "");
   } catch (e) { /* ignore */ }
 }
+$("#mu0MemFile").addEventListener("pointerenter", () => refreshMemFiles());
+$("#mu0MemFile").addEventListener("focus", () => refreshMemFiles());
+window.addEventListener("focus", () => { if ($("#tab-board").classList.contains("active")) refreshMemFiles(); });
+setInterval(() => { if (!document.hidden && $("#tab-board").classList.contains("active") && !$("#mu0Panel").hidden) refreshMemFiles(); }, 4000);
+document.querySelector('#tabs button[data-tab="board"]').addEventListener("click", () => refreshMemFiles());
+$("#mu0Refresh").onclick = () => refreshMemFiles(true);
 
 // type on the keypad while the Board tab is open (hold a key = hold the button)
 const KEYMAP = "0123456789abcdef";

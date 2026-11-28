@@ -2411,7 +2411,7 @@ class Handler(BaseHTTPRequestHandler):
                             if f.lower().endswith((".mem", ".s", ".asm")):
                                 full = str(Path(dp, f))
                                 files.append({"path": full, "rel": _rel(full, proj["root"])})
-                        if len(files) > 50:
+                        if len(files) > 500:
                             break
                 return self._send(200, {"files": files})
             if u.path == "/api/board/state":
