@@ -2408,7 +2408,7 @@ class Handler(BaseHTTPRequestHandler):
                     for dp, dn, fn in os.walk(proj["root"]):
                         dn[:] = sorted(d for d in dn if d not in SKIP_DIRS and not d.startswith("."))
                         for f in sorted(fn):
-                            if f.lower().endswith(".mem"):
+                            if f.lower().endswith((".mem", ".s", ".asm")):
                                 full = str(Path(dp, f))
                                 files.append({"path": full, "rel": _rel(full, proj["root"])})
                         if len(files) > 50:
@@ -2538,6 +2538,16 @@ class Handler(BaseHTTPRequestHandler):
                 words = parse_memfile(path)
                 sess.send("stop")
                 for a, v in words:
+                    sess.send(f"w {a:x} {v:x}")
+                sess.send("reset")
+                return self._send(200, {"ok": True, "words": len(words)})
+            if u.path == "/api/board/loadwords":   # an assembled MU0 program (from a .s file)
+                sess = BOARD["session"]
+                if not sess:
+                    return self._send(400, {"error": "The virtual board isn't running"})
+                words = [int(v) & 0xFFFF for v in (b.get("words") or [])][:4096]
+                sess.send("stop")
+                for a, v in enumerate(words):
                     sess.send(f"w {a:x} {v:x}")
                 sess.send("reset")
                 return self._send(200, {"ok": True, "words": len(words)})

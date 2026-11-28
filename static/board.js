@@ -307,10 +307,40 @@ $("#mu0Base").onchange = (e) => {
 };
 $("#mu0Load").onclick = async () => {
   const path = $("#mu0MemFile").value;
-  if (!path) { toast("No .mem files found in the project", "err"); return; }
+  if (!path) { toast("No .mem or .s files found in the project", "err"); return; }
+  $("#mu0AsmErr").hidden = true; $("#mu0SaveMem").hidden = true; BD.asmImage = null;
+  if (/\.(s|asm)$/i.test(path)) {   // MU0 assembly: assemble here (Bennett mu0asm syntax), then load the image
+    let text;
+    try { text = (await api("/api/file?path=" + encodeURIComponent(path))).text; } catch (e) { toast(e.message, "err"); return; }
+    const r = MU0ASM.assemble(text);
+    const list = [...r.errors, ...r.warnings];
+    if (list.length) {
+      $("#mu0AsmErr").innerHTML = list.slice(0, 12).map(d => `<div class="${d.severity}" data-line="${d.line}"><b>line ${d.line}</b> ${esc(d.message)}</div>`).join("") +
+        (list.length > 12 ? `<div class="muted">…and ${list.length - 12} more</div>` : "");
+      $("#mu0AsmErr").hidden = false;
+      $("#mu0AsmErr").querySelectorAll("[data-line]").forEach(d => d.onclick = () => openFile(path, +d.dataset.line));
+    }
+    if (!r.ok) { toast(`${basename(path)} has ${r.errors.length} error${r.errors.length > 1 ? "s" : ""} — not loaded`, "err"); return; }
+    try {
+      await api("/api/board/loadwords", { words: Array.from(r.image) });
+      BD.asmImage = { path, image: r.image };
+      $("#mu0SaveMem").hidden = false;
+      toast(`Assembled ${basename(path)} (${r.size} words) and reset MU0`, "ok");
+    } catch (e) { toast(e.message, "err"); }
+    return;
+  }
   try {
     const r = await api("/api/board/loadmem", { path });
     toast(`Loaded ${r.words} words from ${basename(path)} and reset MU0`, "ok");
+  } catch (e) { toast(e.message, "err"); }
+};
+$("#mu0SaveMem").onclick = async () => {
+  if (!BD.asmImage) return;
+  const out = BD.asmImage.path.replace(/\.(s|asm)$/i, ".mem");
+  try {
+    await api("/api/save", { path: out, text: MU0ASM.toMem(BD.asmImage.image) });
+    toast("Saved " + basename(out), "ok");
+    refreshMemFiles();
   } catch (e) { toast(e.message, "err"); }
 };
 async function refreshMemFiles() {
@@ -318,8 +348,10 @@ async function refreshMemFiles() {
   try {
     const r = await api("/api/board/memfiles");
     const sel = $("#mu0MemFile");
-    sel.innerHTML = r.files.length ? "" : '<option value="">(no .mem files)</option>';
-    r.files.forEach(f => sel.add(new Option(f.rel, f.path)));
+    const keep = sel.value || LS.get("mu0.prog." + S.project.root, "");
+    sel.innerHTML = r.files.length ? "" : '<option value="">(no .mem or .s files)</option>';
+    r.files.forEach(f => sel.add(new Option(f.rel + (/\.(s|asm)$/i.test(f.rel) ? "  (assembly)" : ""), f.path)));
+    if (keep && r.files.some(f => f.path === keep)) sel.value = keep;
   } catch (e) { /* ignore */ }
 }
 
@@ -349,3 +381,4 @@ COMMANDS.push(["Start virtual lab board", "", () => { showTab("board"); startBoa
 COMMANDS.push(["Show Board", "", () => showTab("board"), "▦"]);
 // reconnect to a board that is already running (e.g. after reloading the window)
 api("/api/board/state").then(r => { if (r.alive) { BD.info = r.info; BD.alive = true; BD.since = r.next || 0; boardLoop(); } }).catch(() => {});
+$("#mu0MemFile").addEventListener("change", (e) => { if (S.project) LS.set("mu0.prog." + S.project.root, e.target.value); });

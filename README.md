@@ -285,6 +285,21 @@ When you open a file, SV Studio switches to the mode that matches its syntax.
   directives in Bennett mode. Out-of-range memory accesses stop with an explanation, where Bennett would
   silently return `0xDEADBEFF` or drop the store.
 
+## MU0 programs on the virtual board
+
+The MU0 panel on the Board tab loads `.mem` images, and it also loads MU0 assembly `.s` files directly.
+Pick a `.s` file in the dropdown and press **Load**. SV Studio assembles it, writes it into memory and
+resets MU0. Errors appear under the dropdown; click one to jump to that line. **Save .mem** writes the
+assembled image next to the `.s`, in the same format as Bennett's `mu0asm -v`.
+
+The assembler matches Bennett's `mu0asm`:
+- labels have no `:`, and numeric local labels (`1  STP`) are referenced as `%b1` or `%f1`;
+- the instructions are `LDA STA ADD SUB JMP JGE JNE STP`, and the directives are `EQU`, `ORG` and `DEFW`;
+- numbers can be `&hex`, `$hex`, `0x`, `@octal` or `'c'`, and expressions can use `AND`, `OR`, `SHL`, `MOD` and so on;
+- `;` starts a comment.
+
+`tests/mu0/test_mu0asm.js` checks it against output recorded from Bennett's own assembler, including the lab's `MU0_test.s`.
+
 ## FPGA timing (Vivado)
 
 The **Timing** tab shows whether a design meets timing on the lab board's Spartan-7

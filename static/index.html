@@ -239,9 +239,11 @@
               </select>
             </div>
             <div class="mu0-ctl">
-              <select id="mu0MemFile" title="Memory image to load"></select>
-              <button class="btn sm" id="mu0Load" title="Write this .mem file into memory and reset">Load .mem</button>
+              <select id="mu0MemFile" title="Program to load: a .mem image, or an MU0 assembly .s file (assembled for you, Bennett mu0asm syntax)"></select>
+              <button class="btn sm" id="mu0Load" title="Load the program into memory and reset MU0 (.s files are assembled first)">Load</button>
+              <button class="btn sm ghost" id="mu0SaveMem" hidden title="Save the assembled program as a .mem file next to the .s (same as Bennett's mu0asm -v)">Save .mem</button>
             </div>
+            <div class="mu0-asmerr" id="mu0AsmErr" hidden></div>
             <div class="mu0-memhead">
               <span>Memory</span>
               <input id="mu0Base" value="000" spellcheck="false" title="Start address (hex)">
@@ -445,6 +447,7 @@
 <script src="lint.js"></script>
 <script src="update.js"></script>
 <script src="riscv.js"></script>
+<script src="mu0asm.js"></script>
 <script src="rvsim.js"></script>
 </body>
 </html>

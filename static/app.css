@@ -760,3 +760,7 @@ body.resizing-v, body.resizing-v * { cursor: row-resize !important; user-select:
 .upd-news ul { margin: 4px 0 0; padding-left: 18px; } .upd-news li { margin: 2px 0; }
 .upd-note { margin-top: 12px; }
 .upd-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+.mu0-asmerr { margin: 6px 0 2px; max-height: 120px; overflow: auto; font: 11.5px var(--mono); border: 1px solid color-mix(in srgb, var(--err) 40%, transparent); background: color-mix(in srgb, var(--err) 8%, transparent); border-radius: 8px; padding: 4px 8px; }
+.mu0-asmerr > div { padding: 1px 0; cursor: pointer; } .mu0-asmerr > div:hover { text-decoration: underline; }
+.mu0-asmerr .error b { color: var(--err); } .mu0-asmerr .warning b { color: var(--warn); }

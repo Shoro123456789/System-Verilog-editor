@@ -1224,7 +1224,7 @@ function parseHexText(text) { // one hex word per line (Bennett/Verilog style), 
   return { bytes: b, addr };
 }
 
-const api = { BENNETT_MEM, BENNETT_SYSCALLS, B_CSR, B_DIRECTIVES, assemble, disasm, decode, Machine, ABI, REG_ROLE, REG_SAVER, regNum, MNEMONICS, PSEUDO, DIRECTIVES, DOC, SYSCALLS,
+const api = { evalExprB, unescapeChar, BENNETT_MEM, BENNETT_SYSCALLS, B_CSR, B_DIRECTIVES, assemble, disasm, decode, Machine, ABI, REG_ROLE, REG_SAVER, regNum, MNEMONICS, PSEUDO, DIRECTIVES, DOC, SYSCALLS,
   CSRNAMES, evalExpr, parseHexText, AsmError };
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.RV = api;
 })(typeof window !== "undefined" ? window : globalThis);
